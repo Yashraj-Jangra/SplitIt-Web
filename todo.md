@@ -1,5 +1,11 @@
 # Session Progress & Context Preservation
 
+- **Fix Missing "New Group" Trigger in Mobile Viewport** 🐛 📱 🌐 ✅:
+  - Fixed mobile Sheet trigger omission in [`src/components/groups/create-group-dialog.tsx`](file:///d:/Projects/SplitIt-Web/src/components/groups/create-group-dialog.tsx):
+    - When `isMobile` was true, the component only evaluated `{trigger && <SheetTrigger>}` instead of evaluating `(trigger || controlledOpen === undefined)`, causing the default "New Group" button to completely disappear on mobile viewports while remaining visible in desktop mode.
+    - Updated trigger condition symmetrically across mobile `Sheet` and desktop `Dialog` modes.
+  - Quality Gates: `npx tsc --noEmit` verified with 0 errors.
+
 - **Release v0.6.0 Manifest Synchronization & Self-Hosted FCM Direct Push Engine** 📌 🚀 🌐 📱 ✨ ✅:
   - **Version Manifests Synchronized to 0.6.0**:
     - `package.json`: `"version": "0.6.0"`

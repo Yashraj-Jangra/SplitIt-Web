@@ -342,7 +342,9 @@ export function CreateGroupDialog({ buttonVariant, buttonSize, trigger, open: co
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={setOpen}>
-        {trigger && <SheetTrigger asChild>{dialogTrigger}</SheetTrigger>}
+        {(trigger || controlledOpen === undefined) && (
+          <SheetTrigger asChild>{dialogTrigger}</SheetTrigger>
+        )}
         <SheetContent side="bottom" className="h-[90vh] flex flex-col rounded-t-2xl border-border/20 p-0 bg-background">
           <SheetHeader className="p-4 border-b border-border/20">
             <SheetTitle className="text-center text-lg font-semibold">Create a New Group</SheetTitle>
@@ -363,8 +365,7 @@ export function CreateGroupDialog({ buttonVariant, buttonSize, trigger, open: co
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {trigger && <DialogTrigger asChild>{dialogTrigger}</DialogTrigger>}
-      {!trigger && controlledOpen === undefined && (
+      {(trigger || controlledOpen === undefined) && (
         <DialogTrigger asChild>{dialogTrigger}</DialogTrigger>
       )}
       <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden border-border/20 rounded-2xl shadow-2xl bg-background">
