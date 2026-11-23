@@ -86,6 +86,17 @@ export async function getHistoryForExpense(expenseId: string, groupId: string): 
   });
 }
 
+export async function getHistoryForSettlement(settlementId: string, groupId: string): Promise<HistoryEvent[]> {
+  const historyDocs = await getHistoryByGroupId(groupId);
+  const target = String(settlementId);
+  return historyDocs.filter(h => {
+    const hSetId = String(h.data?.settlementId || '');
+    const hNewId = String(h.data?.newSettlementId || '');
+    const hOrigId = String(h.data?.originalSettlementId || '');
+    return hSetId === target || hNewId === target || hOrigId === target;
+  });
+}
+
 export async function restoreExpense(historyEventId: string, actorId: string): Promise<string | null> {
   const allHistory = await queryByEntityType<any>('HISTORY');
   const historyEvent = allHistory.find(h => h.id === historyEventId);

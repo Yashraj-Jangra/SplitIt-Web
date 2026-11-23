@@ -1,5 +1,17 @@
 # Session Progress & Context Preservation
 
+- **Settlement Activity Logs Full Parity & Granular Change Diffs** 🐛 🌐 📱 ⚡ 🎨 🛡️ ✅:
+  - **Issue Resolved**: History API endpoint did not support filtering by `settlementId`, settlement list items omitted `'settlement_created'` event types, and mobile settlement details lacked granular diff rendering.
+  - **Backend History Route & Service**:
+    - Added `getHistoryForSettlement(settlementId, groupId)` in `src/lib/services/history.service.ts`.
+    - Updated `src/app/api/history/route.ts` to accept `settlementId` query param and resolve history with `getHistoryForSettlement`.
+  - **Web Settlement Component Parity**:
+    - Added `'settlement_created'` to `relevantTypes` in `src/components/settlements/settlement-list-item.tsx`.
+  - **Quality Gates**:
+    - `npx vitest run src/__tests__/history-audit.test.ts` passed (19 tests).
+    - `npx tsc --noEmit` verified with 0 errors.
+
+
 - **Per-Person Expense Update Audit Logs & Split Diff Engine** 🐛 🌐 📱 ⚡ 🛡️ ✅:
   - **Issue Resolved**: When updating an expense, backend `updateExpense` previously pushed generic string placeholders (`changes.push({ field: 'Participants', from: 'previous split', to: 'updated split' })`), completely obscuring per-person financial adjustments.
   - **Core Split & Payer Diff Functions**: Added `diffSplitParticipants` and `diffPayers` in `@splitit/core` to generate structured per-person audit diffs compatible with `parseComplexChange`.
