@@ -47,11 +47,15 @@ export function AddExpenseDialog({
     }
   };
 
-  const dialogTrigger = trigger || (
-    <Button variant={buttonVariant} size={buttonSize}>
-      <Icons.Add className="mr-2 h-4 w-4" /> Add Expense
-    </Button>
-  );
+  const dialogTrigger = trigger !== undefined
+    ? trigger
+    : controlledOpen !== undefined
+      ? null
+      : (
+        <Button variant={buttonVariant} size={buttonSize}>
+          <Icons.Add className="mr-2 h-4 w-4" /> Add Expense
+        </Button>
+      );
 
   const FormComponent = userProfile && (
     <ExpenseForm 
@@ -64,16 +68,16 @@ export function AddExpenseDialog({
   
   if (isMobile) {
     return (
-        <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>{dialogTrigger}</SheetTrigger>
-            {open && FormComponent}
-        </Sheet>
+      <Sheet open={open} onOpenChange={setOpen}>
+        {dialogTrigger && <SheetTrigger asChild>{dialogTrigger}</SheetTrigger>}
+        {open && FormComponent}
+      </Sheet>
     );
   }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{dialogTrigger}</DialogTrigger>
+      {dialogTrigger && <DialogTrigger asChild>{dialogTrigger}</DialogTrigger>}
       {open && FormComponent}
     </Dialog>
   );
