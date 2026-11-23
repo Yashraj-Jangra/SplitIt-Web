@@ -322,7 +322,10 @@ function ExpenseDetailContent({ expense, currentUserId, group, groupHistory }: O
                                             {event.data?.changes?.length > 0 ? (
                                                 <div className="space-y-2">
                                                     {event.data.changes.map((change: any, index: number) => {
-                                                        const isComplex = (change.field === 'Payers' || change.field === 'Split') && change.from;
+                                                        if (change.from === 'previous split' || change.to === 'updated split' || change.from === 'previous payers' || change.to === 'updated payers') {
+                                                            return null;
+                                                        }
+                                                        const isComplex = (change.field === 'Payers' || change.field === 'Split' || change.field === 'Participants') && change.from;
                                                         const parsedComplexChanges = isComplex ? parseComplexChange(change.from) : [];
                                                         return (
                                                             <div key={index} className="text-xs">

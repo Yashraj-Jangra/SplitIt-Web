@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseComplexChange } from '@splitit/core';
+import { parseComplexChange, diffSplitParticipants, diffPayers } from '@splitit/core';
 
 describe('History audit logs and group activity parity tests', () => {
   describe('parseComplexChange', () => {
@@ -84,6 +84,116 @@ describe('History audit logs and group activity parity tests', () => {
         type: 'removed',
         name: 'Aman',
         detail: 'paid ₹200',
+      });
+    });
+  });
+
+  describe('diffSplitParticipants', () => {
+    it('returns empty array when split is unchanged', () => {
+      const oldList = [
+        { userId: 'u1', name: 'Rohit', amount: 500 },
+        { userId: 'u2', name: 'Aman', amount: 500 },
+      ];
+      const newList = [
+        { userId: 'u1', name: 'Rohit', amount: 500 },
+        { userId: 'u2', name: 'Aman', amount: 500 },
+      ];
+      expect(diffSplitParticipants(oldList, newList)).toEqual([]);
+    });
+
+    it('diffs changed participant split while ignoring unchanged participants', () => {
+      const oldList = [
+        { userId: 'u1', name: 'Rohit', amount: 500 },
+        { userId: 'u2', name: 'Aman', amount: 500 },
+      ];
+      const newList = [
+        { userId: 'u1', name: 'Rohit', amount: 500 },
+        { userId: 'u2', name: 'Aman', amount: 700 },
+      ];
+      const diffs = diffSplitParticipants(oldList, newList);
+      expect(diffs).toEqual(["changed Aman's share from ₹500.00 to ₹700.00"]);
+
+      // Verify parseComplexChange round-trip
+      const parsed = parseComplexChange(diffs.join('; '));
+      expect(parsed).toEqual([
+        { type: 'changed', name: 'Aman', from: '₹500.00', to: '₹700.00' },
+      ]);
+    });
+
+    it('detects added and removed participants in split', () => {
+      const oldList = [
+        { userId: 'u1', name: 'Rohit', amount: 600 },
+        { userId: 'u2', name: 'Sneha', amount: 400 },
+      ];
+      const newList = [
+        { userId: 'u1', name: 'Rohit', amount: 500 },
+        { userId: 'u3', name: 'Priya', amount: 500 },
+      ];
+      const diffs = diffSplitParticipants(oldList, newList);
+      expect(diffs).toContain("changed Rohit's share from ₹600.00 to ₹500.00");
+      expect(diffs).toContain("removed Sneha from split (was owing ₹400.00)");
+      expect(diffs).toContain("added Priya to split (owes ₹500.00)");
+
+      // Verify parseComplexChange round-trip
+      const parsed = parseComplexChange(diffs.join('; '));
+      expect(parsed).toHaveLength(3);
+      expect(parsed).toContainEqual({
+        type: 'changed',
+        name: 'Rohit',
+        from: '₹600.00',
+        to: '₹500.00',
+      });
+      expect(parsed).toContainEqual({
+        type: 'removed',
+        name: 'Sneha',
+        detail: 'was owing ₹400.00',
+      });
+      expect(parsed).toContainEqual({
+        type: 'added',
+        name: 'Priya',
+        detail: 'owes ₹500.00',
+      });
+    });
+  });
+
+  describe('diffPayers', () => {
+    it('returns empty array when payers are unchanged', () => {
+      const oldList = [{ userId: 'u1', name: 'Rohit', amount: 1000 }];
+      const newList = [{ userId: 'u1', name: 'Rohit', amount: 1000 }];
+      expect(diffPayers(oldList, newList)).toEqual([]);
+    });
+
+    it('diffs changed payer amounts and added/removed payers', () => {
+      const oldList = [
+        { userId: 'u1', name: 'Rohit', amount: 1000 },
+        { userId: 'u2', name: 'Aman', amount: 200 },
+      ];
+      const newList = [
+        { userId: 'u1', name: 'Rohit', amount: 800 },
+        { userId: 'u3', name: 'Priya', amount: 400 },
+      ];
+      const diffs = diffPayers(oldList, newList);
+      expect(diffs).toContain("changed Rohit's payment from ₹1000.00 to ₹800.00");
+      expect(diffs).toContain("removed Aman (who paid ₹200.00)");
+      expect(diffs).toContain("added Priya who paid ₹400.00");
+
+      const parsed = parseComplexChange(diffs.join('; '));
+      expect(parsed).toHaveLength(3);
+      expect(parsed).toContainEqual({
+        type: 'changed',
+        name: 'Rohit',
+        from: '₹1000.00',
+        to: '₹800.00',
+      });
+      expect(parsed).toContainEqual({
+        type: 'removed',
+        name: 'Aman',
+        detail: 'paid ₹200.00',
+      });
+      expect(parsed).toContainEqual({
+        type: 'added',
+        name: 'Priya',
+        detail: 'paid ₹400.00',
       });
     });
   });

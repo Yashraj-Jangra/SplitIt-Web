@@ -1,5 +1,15 @@
 # Session Progress & Context Preservation
 
+- **Per-Person Expense Update Audit Logs & Split Diff Engine** 🐛 🌐 📱 ⚡ 🛡️ ✅:
+  - **Issue Resolved**: When updating an expense, backend `updateExpense` previously pushed generic string placeholders (`changes.push({ field: 'Participants', from: 'previous split', to: 'updated split' })`), completely obscuring per-person financial adjustments.
+  - **Core Split & Payer Diff Functions**: Added `diffSplitParticipants` and `diffPayers` in `@splitit/core` to generate structured per-person audit diffs compatible with `parseComplexChange`.
+  - **Backend Granular Logging**: In `src/lib/services/expense.service.ts`, updated `updateExpense` to hydrate user names and compute exact diffs for both `Split` and `Payers`, strictly omitting members whose split amounts remained unchanged.
+  - **Web Activity & History UI Polish**: Updated `src/components/expenses/expense-list-item.tsx` and `src/components/groups/group-history.tsx` to recognize `Participants` and filter out legacy raw placeholder noise.
+  - **Unit Test Coverage**: Added comprehensive test cases in `src/__tests__/history-audit.test.ts` covering unchanged splits, changed splits, added/removed participants, and round-trip parsing with `parseComplexChange` (all 19 tests passing).
+  - **Quality Gates**:
+    - `npx vitest run src/__tests__/history-audit.test.ts` passed (19 tests).
+    - `npx tsc --noEmit` verified with 0 errors.
+
 - **Fix Missing "New Group" Trigger in Mobile Viewport** 🐛 📱 🌐 ✅:
   - Fixed mobile Sheet trigger omission in [`src/components/groups/create-group-dialog.tsx`](file:///d:/Projects/SplitIt-Web/src/components/groups/create-group-dialog.tsx):
     - When `isMobile` was true, the component only evaluated `{trigger && <SheetTrigger>}` instead of evaluating `(trigger || controlledOpen === undefined)`, causing the default "New Group" button to completely disappear on mobile viewports while remaining visible in desktop mode.
