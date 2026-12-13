@@ -1,5 +1,10 @@
 # Session Progress & Context Preservation
 
+- **Branch Sync & Release Documentation (`dev` synced with `origin/master` `db7c04e`)** 📝 🌐 ✅:
+  - Fast-forwarded local `master` (`1a8845b` -> `db7c04e`) and merged `origin/master` into `dev` (`d503c49`), consolidating PR #25 (`v0.6.0`) with the 5 unmerged fixes on `dev` (`579b508`..`1388b4a`).
+  - Added [`CHANGELOG.md`](file:///d:/Projects/SplitIt-Web/CHANGELOG.md) and [`RELEASE.md`](file:///d:/Projects/SplitIt-Web/RELEASE.md) documenting releases `v0.4.0` through `v0.6.0` plus `[Unreleased]` `dev` changes.
+  - Quality gates verified: `npx tsc --noEmit` (`0` errors) and `npm test` (`11` test files, `145/145` passing).
+
 - **Settlement Activity Logs Full Parity & Granular Change Diffs** 🐛 🌐 📱 ⚡ 🎨 🛡️ ✅:
   - **Issue Resolved**: History API endpoint did not support filtering by `settlementId`, settlement list items omitted `'settlement_created'` event types, and mobile settlement details lacked granular diff rendering.
   - **Backend History Route & Service**:
