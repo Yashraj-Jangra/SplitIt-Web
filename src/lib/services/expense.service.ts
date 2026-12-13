@@ -5,7 +5,7 @@ import { logHistoryEvent } from './history.service';
 import { notifyExpenseAdded, notifyExpenseUpdated, notifyExpenseDeleted, notifyBudgetAlert } from '@/lib/notification-service';
 import { getSiteSettings } from './settings.service';
 import { getMasterCategory } from '../expense-categories';
-import { getFullName } from '@splitit/core';
+import { getFullName, diffSplitParticipants, diffPayers } from '@splitit/core';
 import { format } from 'date-fns';
 import { queueVectorEmbedding } from '@/lib/ai/queue-helper';
 import { getGroupsByUserId } from './group.service';
@@ -365,15 +365,50 @@ export async function updateExpense(
   if ((oldExpense.notes || '') !== (expenseData.notes || '')) {
     changes.push({ field: 'Notes', from: `"${oldExpense.notes || ''}"`, to: `"${expenseData.notes || ''}"` });
   }
-  const oldPayersSummary = (oldExpense.payers || []).map((p: any) => `${p.userId || p.user?.uid}:${p.amount}`).sort().join(';');
-  const newPayersSummary = (expenseData.payers || []).map((p: any) => `${p.userId || p.user?.uid}:${p.amount}`).sort().join(';');
-  if (oldPayersSummary !== newPayersSummary) {
-    changes.push({ field: 'Payers', from: 'previous payers', to: 'updated payers' });
+  const oldPayersList = (oldExpense.payers || []).map((p: any) => ({
+    userId: p.userId || p.user?.uid || p.id || '',
+    name: p.name || (p.user?.firstName ? `${p.user.firstName} ${p.user.lastName || ''}`.trim() : (p.user?.name || undefined)),
+    amount: Number(p.amount || 0),
+  }));
+  const newPayersList = (expenseData.payers || []).map((p: any) => ({
+    userId: p.userId || p.user?.uid || p.id || '',
+    name: p.name || (p.user?.firstName ? `${p.user.firstName} ${p.user.lastName || ''}`.trim() : (p.user?.name || undefined)),
+    amount: Number(p.amount || 0),
+  }));
+
+  const oldParticipantsList = (oldExpense.participants || []).map((p: any) => ({
+    userId: p.userId || p.user?.uid || p.id || '',
+    name: p.name || (p.user?.firstName ? `${p.user.firstName} ${p.user.lastName || ''}`.trim() : (p.user?.name || undefined)),
+    amount: Number(p.amountOwed !== undefined ? p.amountOwed : (p.amount || 0)),
+  }));
+  const newParticipantsList = (expenseData.participants || []).map((p: any) => ({
+    userId: p.userId || p.user?.uid || p.id || '',
+    name: p.name || (p.user?.firstName ? `${p.user.firstName} ${p.user.lastName || ''}`.trim() : (p.user?.name || undefined)),
+    amount: Number(p.amountOwed !== undefined ? p.amountOwed : (p.amount || 0)),
+  }));
+
+  const allInvolvedUids = Array.from(new Set([
+    ...oldPayersList.map((p: { userId: string }) => p.userId),
+    ...newPayersList.map((p: { userId: string }) => p.userId),
+    ...oldParticipantsList.map((p: { userId: string }) => p.userId),
+    ...newParticipantsList.map((p: { userId: string }) => p.userId),
+  ])).filter(Boolean);
+
+  const hydrated = await hydrateUsers(allInvolvedUids);
+  const nameMap = new Map<string, string>();
+  for (const u of hydrated) {
+    nameMap.set(u.uid, getFullName(u.firstName, u.lastName) || u.firstName || 'User');
   }
-  const oldParticipantsSummary = (oldExpense.participants || []).map((p: any) => `${p.userId || p.user?.uid}:${p.amountOwed}`).sort().join(';');
-  const newParticipantsSummary = (expenseData.participants || []).map((p: any) => `${p.userId || p.user?.uid}:${p.amountOwed}`).sort().join(';');
-  if (oldParticipantsSummary !== newParticipantsSummary) {
-    changes.push({ field: 'Participants', from: 'previous split', to: 'updated split' });
+  const getName = (uid: string) => nameMap.get(uid) || 'Member';
+
+  const payerChanges = diffPayers(oldPayersList, newPayersList, getName);
+  if (payerChanges.length > 0) {
+    changes.push({ field: 'Payers', from: payerChanges.join('; '), to: '' });
+  }
+
+  const splitChanges = diffSplitParticipants(oldParticipantsList, newParticipantsList, getName);
+  if (splitChanges.length > 0) {
+    changes.push({ field: 'Split', from: splitChanges.join('; '), to: '' });
   }
 
   if (changes.length > 0) {

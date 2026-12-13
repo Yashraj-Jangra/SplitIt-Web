@@ -1,5 +1,38 @@
 # Session Progress & Context Preservation
 
+- **Branch Sync & Release Documentation (`dev` synced with `origin/master` `db7c04e`)** 📝 🌐 ✅:
+  - Fast-forwarded local `master` (`1a8845b` -> `db7c04e`) and merged `origin/master` into `dev` (`d503c49`), consolidating PR #25 (`v0.6.0`) with the 5 unmerged fixes on `dev` (`579b508`..`1388b4a`).
+  - Added [`CHANGELOG.md`](file:///d:/Projects/SplitIt-Web/CHANGELOG.md) and [`RELEASE.md`](file:///d:/Projects/SplitIt-Web/RELEASE.md) documenting releases `v0.4.0` through `v0.6.0` plus `[Unreleased]` `dev` changes.
+  - Quality gates verified: `npx tsc --noEmit` (`0` errors) and `npm test` (`11` test files, `145/145` passing).
+
+- **Settlement Activity Logs Full Parity & Granular Change Diffs** 🐛 🌐 📱 ⚡ 🎨 🛡️ ✅:
+  - **Issue Resolved**: History API endpoint did not support filtering by `settlementId`, settlement list items omitted `'settlement_created'` event types, and mobile settlement details lacked granular diff rendering.
+  - **Backend History Route & Service**:
+    - Added `getHistoryForSettlement(settlementId, groupId)` in `src/lib/services/history.service.ts`.
+    - Updated `src/app/api/history/route.ts` to accept `settlementId` query param and resolve history with `getHistoryForSettlement`.
+  - **Web Settlement Component Parity**:
+    - Added `'settlement_created'` to `relevantTypes` in `src/components/settlements/settlement-list-item.tsx`.
+  - **Quality Gates**:
+    - `npx vitest run src/__tests__/history-audit.test.ts` passed (19 tests).
+    - `npx tsc --noEmit` verified with 0 errors.
+
+
+- **Per-Person Expense Update Audit Logs & Split Diff Engine** 🐛 🌐 📱 ⚡ 🛡️ ✅:
+  - **Issue Resolved**: When updating an expense, backend `updateExpense` previously pushed generic string placeholders (`changes.push({ field: 'Participants', from: 'previous split', to: 'updated split' })`), completely obscuring per-person financial adjustments.
+  - **Core Split & Payer Diff Functions**: Added `diffSplitParticipants` and `diffPayers` in `@splitit/core` to generate structured per-person audit diffs compatible with `parseComplexChange`.
+  - **Backend Granular Logging**: In `src/lib/services/expense.service.ts`, updated `updateExpense` to hydrate user names and compute exact diffs for both `Split` and `Payers`, strictly omitting members whose split amounts remained unchanged.
+  - **Web Activity & History UI Polish**: Updated `src/components/expenses/expense-list-item.tsx` and `src/components/groups/group-history.tsx` to recognize `Participants` and filter out legacy raw placeholder noise.
+  - **Unit Test Coverage**: Added comprehensive test cases in `src/__tests__/history-audit.test.ts` covering unchanged splits, changed splits, added/removed participants, and round-trip parsing with `parseComplexChange` (all 19 tests passing).
+  - **Quality Gates**:
+    - `npx vitest run src/__tests__/history-audit.test.ts` passed (19 tests).
+    - `npx tsc --noEmit` verified with 0 errors.
+
+- **Fix Missing "New Group" Trigger in Mobile Viewport** 🐛 📱 🌐 ✅:
+  - Fixed mobile Sheet trigger omission in [`src/components/groups/create-group-dialog.tsx`](file:///d:/Projects/SplitIt-Web/src/components/groups/create-group-dialog.tsx):
+    - When `isMobile` was true, the component only evaluated `{trigger && <SheetTrigger>}` instead of evaluating `(trigger || controlledOpen === undefined)`, causing the default "New Group" button to completely disappear on mobile viewports while remaining visible in desktop mode.
+    - Updated trigger condition symmetrically across mobile `Sheet` and desktop `Dialog` modes.
+  - Quality Gates: `npx tsc --noEmit` verified with 0 errors.
+
 - **Release v0.6.0 Manifest Synchronization & Self-Hosted FCM Direct Push Engine** 📌 🚀 🌐 📱 ✨ ✅:
   - **Version Manifests Synchronized to 0.6.0**:
     - `package.json`: `"version": "0.6.0"`

@@ -328,6 +328,9 @@ function HistoryEventItem({ event, onViewExpense, isDeleted }: { event: HistoryE
 
                                 <div className="space-y-2.5">
                                     {event.data.changes.map((change: any, index: number) => {
+                                        if (change.from === 'previous split' || change.to === 'updated split' || change.from === 'previous payers' || change.to === 'updated payers') {
+                                            return null;
+                                        }
                                         if (change.type === 'added') {
                                             return (
                                                 <div key={index} className="flex items-center gap-2 text-emerald-500 font-medium">
@@ -344,10 +347,11 @@ function HistoryEventItem({ event, onViewExpense, isDeleted }: { event: HistoryE
                                                 </div>
                                             );
                                         }
+                                        const isComplex = (change.field === 'Payers' || change.field === 'Split' || change.field === 'Participants') && change.from;
                                         return (
                                             <div key={index}>
                                                 <span className="font-semibold text-foreground/90">{change.field}:</span>{' '}
-                                                {(change.field === 'Payers' || change.field === 'Split') && change.from ? (
+                                                {isComplex ? (
                                                     <div className="space-y-1.5 mt-1 pl-2 border-l-2 ml-1">
                                                         {change.from.split('; ').filter((s: string) => s.trim()).map((item: string, i: number) => (
                                                             <ComplexChangeDetail key={i} change={parseComplexChange(item)} />

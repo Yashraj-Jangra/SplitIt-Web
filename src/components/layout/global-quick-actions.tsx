@@ -298,8 +298,14 @@ export function GlobalQuickActions({ trigger, directAction, className }: GlobalQ
         <>
           <AddExpenseDialog
             group={selectedGroup}
+            trigger={null}
             open={expenseDialogOpen}
-            onOpenChange={setExpenseDialogOpen}
+            onOpenChange={(open) => {
+              setExpenseDialogOpen(open);
+              if (!open) {
+                setSelectedGroup(null);
+              }
+            }}
             onExpenseAdded={() => {
               setExpenseDialogOpen(false);
               setSelectedGroup(null);
@@ -307,8 +313,14 @@ export function GlobalQuickActions({ trigger, directAction, className }: GlobalQ
           />
           <AddSettlementDialog
             group={selectedGroup}
+            trigger={null}
             open={settlementDialogOpen}
-            onOpenChange={setSettlementDialogOpen}
+            onOpenChange={(open) => {
+              setSettlementDialogOpen(open);
+              if (!open) {
+                setSelectedGroup(null);
+              }
+            }}
           />
         </>
       )}

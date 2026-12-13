@@ -53,7 +53,7 @@ function SettlementDetailContent({ settlement, group, groupHistory = [] }: Omit<
         const originalSettlementId = restoreEvent?.data?.originalSettlementId;
 
         return groupHistory.filter(e => {
-            const relevantTypes = ['settlement_updated', 'settlement_deleted', 'settlement_restored'];
+            const relevantTypes = ['settlement_created', 'settlement_updated', 'settlement_deleted', 'settlement_restored'];
             if (!relevantTypes.includes(e.eventType)) return false;
             if (e.data?.settlementId === settlement.id) return true;
             if (e.data?.newSettlementId === settlement.id) return true;

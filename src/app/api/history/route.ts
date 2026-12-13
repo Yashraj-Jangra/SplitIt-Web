@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth.server';
-import { getHistoryByGroupId, getHistoryForExpense } from '@/lib/services/history.service';
+import { getHistoryByGroupId, getHistoryForExpense, getHistoryForSettlement } from '@/lib/services/history.service';
 import { verifyGroupMembership } from '@/lib/services/group.service';
 import { getExpenseById } from '@/lib/services/expense.service';
+import { getSettlementById } from '@/lib/services/settlement.service';
 
 export async function GET(request: Request) {
   try {
@@ -14,11 +15,19 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     let groupId = searchParams.get('groupId');
     const expenseId = searchParams.get('expenseId');
+    const settlementId = searchParams.get('settlementId');
 
     if (!groupId && expenseId) {
       const expense = await getExpenseById(expenseId);
       if (expense) {
         groupId = expense.groupId;
+      }
+    }
+
+    if (!groupId && settlementId) {
+      const settlement = await getSettlementById(settlementId);
+      if (settlement) {
+        groupId = settlement.groupId;
       }
     }
 
@@ -34,6 +43,11 @@ export async function GET(request: Request) {
 
     if (expenseId) {
       const history = await getHistoryForExpense(expenseId, groupId);
+      return NextResponse.json(history);
+    }
+
+    if (settlementId) {
+      const history = await getHistoryForSettlement(settlementId, groupId);
       return NextResponse.json(history);
     }
 

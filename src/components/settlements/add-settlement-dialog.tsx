@@ -137,11 +137,15 @@ export function AddSettlementDialog({ group, initialSettlement, trigger, open: c
     }
   }
 
-  const dialogTrigger = trigger !== undefined ? trigger : (
-    <Button variant="outline" disabled={!userProfile} className="gap-2 font-medium rounded-xl">
-      <HandCoins className="h-4 w-4" /> Record Settlement
-    </Button>
-  );
+  const dialogTrigger = trigger !== undefined
+    ? trigger
+    : controlledOpen !== undefined
+      ? null
+      : (
+        <Button variant="outline" disabled={!userProfile} className="gap-2 font-medium rounded-xl">
+          <HandCoins className="h-4 w-4" /> Record Settlement
+        </Button>
+      );
 
   const FormContent = (
     <FormProvider {...form}>

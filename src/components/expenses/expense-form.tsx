@@ -9,7 +9,7 @@ import { format } from 'date-fns';
 import { cn, getFullName, getInitials } from '@/lib/utils';
 import { useSiteSettings } from '@/contexts/site-settings-context';
 import { classifyExpense, getMasterCategory } from '@/lib/expense-categories';
-import { calculateSplitAmounts, validateSplit } from '@splitit/core';
+import { calculateSplitAmounts, validateSplit, calculateEqualPercentages } from '@splitit/core';
 import { Icons } from '@/components/icons';
 import { CURRENCY_SYMBOL } from '@/lib/constants';
 import { useAuth } from '@/contexts/auth-context';
@@ -621,7 +621,7 @@ export function PayerView({ setView, group }: { setView: (view: 'main') => void,
 }
 
 export function SplitView({ setView }: { setView: (view: 'main') => void }) {
-  const { control, watch, formState: { errors } } = useFormContext();
+  const { control, watch, setValue, getValues, formState: { errors } } = useFormContext();
   const { userProfile } = useAuth();
   const watchSplitType = watch('splitType');
   const watchParticipants = useWatch({ control, name: 'participants' }) || watch('participants');
@@ -678,7 +678,29 @@ export function SplitView({ setView }: { setView: (view: 'main') => void }) {
                 type="single"
                 className="grid w-full grid-cols-4"
                 value={field.value}
-                onValueChange={(v) => { if (v) field.onChange(v as any) }}
+                onValueChange={(v) => {
+                  if (v) {
+                    field.onChange(v as any);
+                    if (v === 'by_percentage') {
+                      const parts = getValues('participants') || [];
+                      const selected = parts.filter((p: any) => p.selected);
+                      const currentSum = selected.reduce((sum: number, p: any) => sum + (parseFloat(p.percentage) || 0), 0);
+                      if (currentSum === 0 && selected.length > 0) {
+                        const payerType = getValues('payerType');
+                        const singlePayerId = getValues('singlePayerId');
+                        const payerId = payerType === 'single' ? singlePayerId : undefined;
+                        const payerIdx = payerId ? selected.findIndex((p: any) => p.userId === payerId) : -1;
+                        const pcts = calculateEqualPercentages(selected.length, payerIdx >= 0 ? payerIdx : 0);
+                        let selIdx = 0;
+                        parts.forEach((p: any, idx: number) => {
+                          if (p.selected) {
+                            setValue(`participants.${idx}.percentage`, pcts[selIdx++], { shouldDirty: true, shouldValidate: true });
+                          }
+                        });
+                      }
+                    }
+                  }
+                }}
               >
                 <ToggleGroupItem value="equally" aria-label="Split equally" data-state={field.value === 'equally' ? 'on' : 'off'}> <Icons.Baseline className="h-5 w-5" /></ToggleGroupItem>
                 <ToggleGroupItem value="unequally" aria-label="Split unequally" data-state={field.value === 'unequally' ? 'on' : 'off'}>1.23</ToggleGroupItem>
@@ -713,7 +735,26 @@ export function SplitView({ setView }: { setView: (view: 'main') => void }) {
                     <AvatarImage src={p.avatarUrl} />
                     <AvatarFallback>{getInitials(p.name)}</AvatarFallback>
                   </Avatar>
-                  <span className="font-medium text-sm truncate">{p.name}</span>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-medium text-sm truncate">{p.name}</span>
+                    {p.selected ? (
+                      <span className="text-xs text-muted-foreground font-mono">
+                        = {CURRENCY_SYMBOL}{(p.amountOwed || 0).toFixed(2)}
+                        {watchSplitType === 'by_shares' && p.shares !== undefined && (
+                          <span className="ml-1 text-[11px] opacity-75">
+                            ({p.shares} {Number(p.shares) === 1 ? 'share' : 'shares'})
+                          </span>
+                        )}
+                        {watchSplitType === 'by_percentage' && p.percentage !== undefined && (
+                          <span className="ml-1 text-[11px] opacity-75">
+                            ({Number(p.percentage || 0).toFixed(2)}%)
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground opacity-60">Excluded</span>
+                    )}
+                  </div>
                 </div>
 
                 {p.selected && (
